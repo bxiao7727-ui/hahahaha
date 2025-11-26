@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幻想冒險 - 重製版</title>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 10px;
+            color: #333;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 95vh;
+        }
+        /* Header Stats */
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+        .stat-item { display: flex; align-items: center; gap: 5px; }
+        
+        /* Game Log */
+        .game-log {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            border-bottom: 1px solid #eee;
+            background: #fafafa;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        .log-entry { margin-bottom: 8px; border-bottom: 1px dashed #e0e0e0; padding-bottom: 4px; }
+        .log-depth { color: #888; font-size: 0.8rem; margin-right: 5px; }
+        .log-danger { color: #e74c3c; }
+        .log-success { color: #27ae60; }
+        .log-item { color: #d35400; font-weight: bold; }
+
+        /* Controls */
+        .controls {
+            padding: 15px;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-danger { background: #e74c3c; }
+        .btn-success { background: #2ecc71; }
+        
+        /* Panels */
+        .inventory-panel {
+            padding: 10px;
+            border-top: 1px solid #eee;
+            font-size: 0.85rem;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: #eee;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        /* Class Selection Modal */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .class-btn {
+            width: 100%;
+            max-width: 400px;
+            padding: 15px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+        }
+        .class-btn:hover { background: #f9f9f9; border-color: #3498db; }
+        .class-icon { font-size: 1.5rem; margin-right: 15px; width: 30px; text-align: center; }
+        .class-info h3 { margin: 0 0 5px 0; font-size: 1rem; }
+        .class-info p { margin: 0; color: #666; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="stat-item">❤️ 生命: <span id="hp-val">100</span>/<span id="max-hp-val">100</span></div>
+        <div class="stat-item">⚔️ 攻擊: <span id="atk-val">5</span></div>
+        <div class="stat-item">💰 金幣: <span id="gold-val">0</span></div>
+        <div class="stat-item">🚩 深度: <span id="depth-val">0</span> 層</div>
+        <div class="stat-item" style="grid-column: span 2;">🛡️ 職業: <span id="class-val">無</span></div>
+    </div>
+
+    <div class="game-log" id="game-log">
+        <div class="log-entry">歡迎來到幻想冒險！請選擇你的職業開始旅程...</div>
+    </div>
+
+    <div class="inventory-panel">
+        <span class="badge">武器: <span id="equip-weapon">無</span></span>
+        <span class="badge">藥水: <span id="potion-count">0</span></span>
+        <span class="badge">狀態: <span id="status-val">正常</span></span>
+    </div>
+
+    <div class="controls">
+        <button class="btn" id="adventure-btn" onclick="adventure()">🎲 繼續冒險</button>
+        <button class="btn btn-success" id="heal-btn" onclick="usePotion()">🧪 使用藥水 (+30HP)</button>
+        <button class="btn btn-danger" onclick="location.reload()">🔄 重置遊戲</button>
+    </div>
+</div>
+
+<div id="start-screen">
+    <h2>幻想冒險 - 職業選擇</h2>
+    <p>選擇你的命運...</p>
+    
+    <div class="class-btn" onclick="startGame('knight')">
+        <div class="class-icon">🛡️</div>
+        <div class="class-info">
+            <h3>騎士 (Knight)</h3>
+            <p>開局獲得「騎士長槍」(+5攻擊)</p>
+        </div>
+    </div>
+
+    <div class="class-btn" onclick="startGame('merchant')">
+        <div class="class-icon">💰</div>
+        <div class="class-info">
+            <h3>商販 (Merchant)</h3>
+            <p>獲得金幣增加 20%</p>
+        </div>
+    </div>
+
+    <div class="class-btn" onclick="startGame('thief')">
+        <div class="class-icon">🗡️</div>
+        <div class="class-info">
+            <h3>盜賊 (Thief)</h3>
+            <p>開啟寶箱必定成功 (無視陷阱)</p>
+        </div>
+    </div>
+
+    <div class="class-btn" onclick="startGame('cultist')">
+        <div class="class-icon">😈</div>
+        <div class="class-info">
+            <h3>惡魔信徒 (Cultist)</h3>
+            <p>開局自帶詛咒，但攻擊力大幅提升</p>
+        </div>
+    </div>
+
+    <div class="class-btn" onclick="startGame('scarecrow')">
+        <div class="class-icon">🌾</div>
+        <div class="class-info">
+            <h3>稻草人 (Scarecrow)</h3>
+            <p>遭遇「哈比」時必定將其趕走</p>
+        </div>
+    </div>
+
+    <div class="class-btn" onclick="startGame('ape')">
+        <div class="class-icon">🦍</div>
+        <div class="class-info">
+            <h3>人猿 (Ape)</h3>
+            <p>遭遇「跌倒事件」必定抓住岩壁不受傷</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Game State
+    let player = {
+        class: null,
+        hp: 100,
+        maxHp: 100,
+        atk: 5,
+        gold: 0,
+        depth: 0,
+        potions: 0,
+        status: 'normal', // normal, curse
+        equipment: { weapon: '無', damage: 0 }
+    };
+
+    // UI Elements
+    const elHp = document.getElementById('hp-val');
+    const elMaxHp = document.getElementById('max-hp-val');
+    const elAtk = document.getElementById('atk-val');
+    const elGold = document.getElementById('gold-val');
+    const elDepth = document.getElementById('depth-val');
+    const elClass = document.getElementById('class-val');
+    const elLog = document.getElementById('game-log');
+    const elWeapon = document.getElementById('equip-weapon');
+    const elPotion = document.getElementById('potion-count');
+    const elStatus = document.getElementById('status-val');
+    const startScreen = document.getElementById('start-screen');
+    const adventureBtn = document.getElementById('adventure-btn');
+
+    // Initialization
+    function startGame(job) {
+        player.class = job;
+        startScreen.style.display = 'none';
+
+        // Class Bonuses
+        switch(job) {
+            case 'knight':
+                equipWeapon('騎士長槍', 5);
+                elClass.innerText = '騎士';
+                log("你拿起了長槍，踏上旅途。", 'normal');
+                break;
+            case 'merchant':
+                player.gold = 50; // Start with some gold
+                elClass.innerText = '商販';
+                log("你帶著本金準備大賺一筆。", 'normal');
+                break;
+            case 'thief':
+                elClass.innerText = '盜賊';
+                log("你的開鎖技巧無人能敵。", 'normal');
+                break;
+            case 'cultist':
+                player.status = 'curse';
+                player.atk += 10; // High risk high reward
+                player.maxHp = 60;
+                player.hp = 60;
+                elClass.innerText = '惡魔信徒';
+                log("你獻祭了生命，獲得了黑暗力量 (詛咒狀態)。", 'danger');
+                break;
+            case 'scarecrow':
+                elClass.innerText = '稻草人';
+                log("你是一個會動的稻草人。", 'normal');
+                break;
+            case 'ape':
+                elClass.innerText = '人猿';
+                player.hp = 120;
+                player.maxHp = 120;
+                log("你的身體強壯如岩石。", 'normal');
+                break;
+        }
+        updateUI();
+    }
+
+    // Core Loop
+    function adventure() {
+        if (player.hp <= 0) return;
+
+        player.depth++;
+        
+        // Random Event Generator
+        const rand = Math.random();
+        
+        if (rand < 0.45) {
+            eventBattle();
+        } else if (rand < 0.7) {
+            eventChest();
+        } else if (rand < 0.9) {
+            eventMisc();
+        } else {
+            eventShop();
+        }
+
+        // Curse damage check
+        if (player.status === 'curse' && Math.random() < 0.3) {
+            player.hp -= 2;
+            log("詛咒侵蝕了你的生命... (-2 HP)", 'danger');
+        }
+
+        checkDeath();
+        updateUI();
+        
+        // Scroll to bottom
+        elLog.scrollTop = elLog.scrollHeight;
+    }
+
+    // Events
+    function eventBattle() {
+        const monsters = [
+            {name: '史萊姆', hp: 20, atk: 3, gold: 5},
+            {name: '哥布林', hp: 35, atk: 6, gold: 12},
+            {name: '哈比', hp: 30, atk: 8, gold: 15, type: 'harpy'},
+            {name: '獸人', hp: 60, atk: 12, gold: 25}
+        ];
+        
+        // Scale monster strength with depth
+        let monsterIdx = Math.floor(Math.random() * monsters.length);
+        if (player.depth > 10 && monsterIdx < 1) monsterIdx = 1; // Less slimes later
+        if (player.depth > 20 && monsterIdx < 2) monsterIdx = 3; 
+
+        let m = monsters[monsterIdx];
+        
+        // Special Class Interaction: Scarecrow vs Harpy
+        if (player.class === 'scarecrow' && m.type === 'harpy') {
+            log(`遭遇 ${m.name}！但它看到你以為是稻草人，嚇得飛走了。`, 'success');
+            return;
+        }
+
+        // Battle Calculation
+        let damageToPlayer = Math.max(0, m.atk - (player.equipment.damage > 0 ? 1 : 0)); // simple defense logic
+        let damageToMob = player.atk + player.equipment.damage;
+        
+        // Combat
+        player.hp -= damageToPlayer;
+        let goldGain = m.gold;
+        
+        // Merchant Bonus
+        if (player.class === 'merchant') {
+            goldGain = Math.floor(goldGain * 1.2);
+        }
+
+        player.gold += goldGain;
+
+        log(`遭遇 <span class="log-danger">${m.name}</span>！你受到 ${damageToPlayer} 傷害，造成 ${damageToMob} 傷害擊敗了它。獲得 ${goldGain} 金幣。`, damageToPlayer > 0 ? 'danger' : 'normal');
+    }
+
+    function eventChest() {
+        // Thief trait: No traps
+        let isTrap = Math.random() < 0.3;
+        if (player.class === 'thief') isTrap = false;
+
+        if (isTrap) {
+            let dmg = 10 + Math.floor(player.depth / 2);
+            player.hp -= dmg;
+            log(`發現寶箱！...是陷阱！爆炸造成 ${dmg} 傷害。`, 'danger');
+        } else {
+            let lootType = Math.random();
+            if (lootType < 0.5) {
+                let gold = 20 + player.depth * 2;
+                if (player.class === 'merchant') gold = Math.floor(gold * 1.2);
+                player.gold += gold;
+                log(`打開寶箱，獲得 ${gold} 金幣！`, 'success');
+            } else if (lootType < 0.8) {
+                player.potions++;
+                log(`打開寶箱，獲得一瓶 <span class="log-item">治療藥水</span>。`, 'success');
+            } else {
+                // Find weapon
+                let weapons = [
+                    {name: '鐵劍', dmg: 3},
+                    {name: '鋼斧', dmg: 5},
+                    {name: '勇者之劍', dmg: 10},
+                    {name: '神話之槍', dmg: 20}
+                ];
+                let w = weapons[Math.floor(Math.random() * weapons.length)];
+                if (w.dmg > player.equipment.damage) {
+                    equipWeapon(w.name, w.dmg);
+                    log(`打開寶箱，獲得更強的武器：<span class="log-item">${w.name}</span>！`, 'success');
+                } else {
+                    player.gold += 10;
+                    log(`打開寶箱，發現一把 ${w.name}，但不如你手上的好。賣掉獲得 10 金幣。`, 'normal');
+                }
+            }
+        }
+    }
+
+    function eventMisc() {
+        let ev = Math.random();
+        if (ev < 0.5) {
+            // Fall Event
+            if (player.class === 'ape') {
+                log(`你不小心踩空滑落懸崖！...但身為人猿，你輕鬆抓住了岩壁爬上來。`, 'success');
+            } else {
+                let dmg = 5 + player.depth;
+                player.hp -= dmg;
+                log(`你不小心踩空滑落懸崖！摔傷了 ${dmg} HP。`, 'danger');
+            }
+        } else {
+            // Healing Spring
+            let heal = 20;
+            player.hp = Math.min(player.maxHp, player.hp + heal);
+            log(`你發現了一口神秘泉水，生命恢復了 ${heal} 點。`, 'success');
+        }
+    }
+
+    function eventShop() {
+        if (player.gold >= 50) {
+            player.gold -= 50;
+            player.potions++;
+            log(`遇見流浪商人，花費 50 金幣購買了 <span class="log-item">治療藥水</span>。`, 'success');
+        } else {
+            log(`遇見流浪商人，但你太窮了，只能目送他離開。`, 'normal');
+        }
+    }
+
+    // Helpers
+    function equipWeapon(name, dmg) {
+        player.equipment.weapon = name;
+        player.equipment.damage = dmg;
+        updateUI();
+    }
+
+    function usePotion() {
+        if (player.hp <= 0) return;
+        if (player.potions > 0) {
+            player.potions--;
+            let heal = 30;
+            player.hp = Math.min(player.maxHp, player.hp + heal);
+            log(`使用了藥水，恢復 ${heal} HP。`, 'success');
+            updateUI();
+        } else {
+            alert("沒有藥水了！");
+        }
+    }
+
+    function log(msg, type) {
+        const div = document.createElement('div');
+        div.className = 'log-entry';
+        if (type === 'danger') div.classList.add('log-danger');
+        if (type === 'success') div.classList.add('log-success');
+        
+        div.innerHTML = `<span class="log-depth">[B${player.depth}]</span> ${msg}`;
+        elLog.appendChild(div);
+    }
+
+    function updateUI() {
+        elHp.innerText = player.hp;
+        elMaxHp.innerText = player.maxHp;
+        elAtk.innerText = player.atk + player.equipment.damage;
+        elGold.innerText = player.gold;
+        elDepth.innerText = player.depth;
+        elWeapon.innerText = `${player.equipment.weapon} (+${player.equipment.damage})`;
+        elPotion.innerText = player.potions;
+        elStatus.innerText = player.status === 'curse' ? '詛咒' : '正常';
+
+        if (player.status === 'curse') {
+            elStatus.style.color = 'purple';
+        } else {
+            elStatus.style.color = 'inherit';
+        }
+    }
+
+    function checkDeath() {
+        if (player.hp <= 0) {
+            player.hp = 0;
+            log(`☠️ 你的生命歸零了... 冒險在第 ${player.depth} 層結束。`, 'danger');
+            adventureBtn.innerText = "⚰️ 遊戲結束";
+            adventureBtn.disabled = true;
+            adventureBtn.style.background = '#7f8c8d';
+        }
+    }
+</script>
+
+</body>
+</html>
